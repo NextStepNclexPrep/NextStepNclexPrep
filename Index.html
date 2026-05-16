@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive NCLEX Quiz Generator</title>
+    <style>
+        :root {
+            --primary: #1a365d;
+            --secondary: #3182ce;
+            --success: #2f855a;
+            --bg: #f7fafc;
+            --text: #2d3748;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .header {
+            background-color: var(--primary);
+            color: white;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 { margin: 0; font-size: 24px; }
+
+        .question-card {
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 25px;
+            background: #fff;
+        }
+
+        .question-text {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .option-label:hover {
+            background-color: #f0f4f8;
+        }
+
+        .option-label input {
+            margin-right: 15px;
+            transform: scale(1.2);
+        }
+
+        .btn-submit {
+            display: block;
+            width: 100%;
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 20px;
+        }
+
+        .btn-submit:hover {
+            background-color: #2b6cb0;
+        }
+
+        /* Results & Feedback Styling */
+        .results-banner {
+            display: none;
+            background-color: #ebf8ff;
+            border: 2px solid var(--secondary);
+            color: var(--primary);
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .rationale {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .correct-review {
+            background-color: #c6f6d5;
+            border-left: 5px solid var(--success);
+            color: #22543d;
+        }
+
+        .incorrect-review {
+            background-color: #fed7d7;
+            border-left: 5px solid #c53030;
+            color: #742a2a;
+        }
+
+        .status-tag {
+            font-weight: bold;
+            text-transform: uppercase;
+            display: block;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Osteoporosis Clinical Practice Quiz</h1>
+    </div>
+
+    <!-- Score Displayed After Submission -->
+    <div id="resultsBanner" class="results-banner"></div>
+
+    <!-- Quiz Questions Form -->
+    <form id="quizForm">
+        <div id="quizContainer"></div>
+        <button type="button" class="btn-submit" onclick="submitQuiz()">Submit Test</button>
+    </form>
+</div>
+
+<script>
+    // 25-Question Data Array (Expandable)
+    const quizData = [
+        {
+            id: 1,
+            question: "A nurse is conducting a health screening for a group of postmenopausal women. Which client is at the highest risk for developing osteoporosis?",
+            options: [
+                "A 65-year-old Caucasian woman who smokes and has a BMI of 19.",
+                "A 70-year-old African American woman who walks 3 miles daily.",
+                "A 60-year-old woman who takes calcium supplements and Vitamin D.",
+                "A 55-year-old woman who uses a stationary bike for 30 minutes daily."
+            ],
+            correct: 0,
+            rationale: "Small-framed Caucasian women who use tobacco have multiple high-impact risk factors including genetics, low body weight (BMI < 19), and nicotine's effect on bone resorption."
+        },
+        {
+            id: 2,
+            question: "The nurse is providing discharge instructions to a client newly prescribed Alendronate. Which statement by the client indicates a need for further teaching?",
+            options: [
+                "I will take this medication with my breakfast and a full glass of water.",
+                "I need to stay upright for at least 30 minutes after taking the pill.",
+                "I will call my doctor if I experience any new or worsening jaw pain.",
+                "I should swallow the tablet whole and not crush or chew it."
+            ],
+            correct: 0,
+            rationale: "Bisphosphonates must be taken on an empty stomach at least 30 minutes before any food, beverages, or other medications to ensure proper absorption."
+        }
+        // You can copy/paste and add questions 3 through 25 following this exact structure
+    ];
+
+    // Render Quiz Questions to DOM
+    function displayQuiz() {
+        const container = document.getElementById('quizContainer');
+        container.innerHTML = quizData.map((q, qIdx) => `
+            <div class="question-card" id="qCard_${qIdx}">
+                <div class="question-text">${q.id}. ${q.question}</div>
+                <div class="options-container">
+                    ${q.options.map((opt, oIdx) => `
+                        <label class="option-label">
+                            <input type="radio" name="question_${qIdx}" value="${oIdx}">
+                            ${opt}
+                        </label>
+                    `).join('')}
+                </div>
+                <div class="rationale" id="rationale_${qIdx}"></div>
+            </div>
+        `).join('');
+    }
+
+    // Evaluate Quiz and Reveal Score + Rationales
+    function submitQuiz() {
+        let score = 0;
+        
+        quizData.forEach((q, qIdx) => {
+            const selected = document.querySelector(`input[name="question_${qIdx}"]:checked`);
+            const rationaleBox = document.getElementById(`rationale_${qIdx}`);
+            const card = document.getElementById(`qCard_${qIdx}`);
+            
+            let isCorrect = false;
+            if (selected && parseInt(selected.value) === q.correct) {
+                score++;
+                isCorrect = true;
+            }
+
+            // Apply specific review styling based on performance
+            if (isCorrect) {
+                rationaleBox.className = "rationale correct-review";
+                rationaleBox.innerHTML = `<span class="status-tag">✓ Correct</span><strong>Rationale:</strong> ${q.rationale}`;
+            } else {
+                rationaleBox.className = "rationale incorrect-review";
+                const correctText = q.options[q.correct];
+                rationaleBox.innerHTML = `<span class="status-tag">✗ Incorrect</span><strong>Correct Answer:</strong> ${correctText}<br><br><strong>Rationale:</strong> ${q.rationale}`;
+            }
+            
+            // Reveal the rationale box
+            rationaleBox.style.display = 'block';
+        });
+
+        // Display overall final score
+        const banner = document.getElementById('resultsBanner');
+        banner.innerHTML = `Your Score: ${score} / ${quizData.length} (${Math.round((score/quizData.length)*100)}%)`;
+        banner.style.display = 'block';
+        
+        // Scroll back to top smoothly to review score
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    // Initialize display on load
+    displayQuiz();
+</script>
+
+</body>
+</html>
